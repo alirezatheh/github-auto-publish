@@ -7,7 +7,7 @@ from github_auto_publish.application.interfaces import (
     IGitHubReleaseGateway,
     IOutputWriter,
 )
-from github_auto_publish.application.mediator import Query, QueryHandler
+from github_auto_publish.application.mediator import Mediator, QueryHandler
 from github_auto_publish.domain import (
     ChangelogDomainService,
     ChangelogError,
@@ -16,7 +16,7 @@ from github_auto_publish.domain import (
 
 
 @dataclass(frozen=True)
-class PlanReleaseQuery(Query[PublishPlan]):
+class PlanReleaseQuery:
     """Query computing whether the local changelog should be published."""
 
     repository: str
@@ -26,6 +26,7 @@ class PlanReleaseQuery(Query[PublishPlan]):
     write_github_output: bool = False
 
 
+@Mediator.register
 class PlanReleaseQueryHandler(QueryHandler[PlanReleaseQuery, PublishPlan]):
     """Compare CHANGELOG.md with the latest GitHub Release."""
 

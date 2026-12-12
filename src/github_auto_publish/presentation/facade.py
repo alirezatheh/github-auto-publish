@@ -1,6 +1,10 @@
 from pathlib import Path
 
 from github_auto_publish.application.commands import PublishReleaseCommand
+from github_auto_publish.application.mediator import (
+    Mediator,
+    ensure_handlers_registered,
+)
 from github_auto_publish.application.queries import PlanReleaseQuery
 from github_auto_publish.di import DIContainer
 from github_auto_publish.domain import PublishPlan, PublishResult
@@ -26,8 +30,9 @@ def plan_release(
     Returns:
         Computed ``PublishPlan``.
     """
-    mediator = DIContainer.get_mediator()
-    return mediator.execute_query(
+    DIContainer.ensure_initialized()
+    ensure_handlers_registered()
+    plan: PublishPlan = Mediator.send(
         PlanReleaseQuery(
             repository=repository,
             token=token,
@@ -36,6 +41,7 @@ def plan_release(
             write_github_output=write_github_output,
         )
     )
+    return plan
 
 
 def publish_release(
@@ -70,8 +76,9 @@ def publish_release(
     Returns:
         ``PublishResult`` describing the publish outcome.
     """
-    mediator = DIContainer.get_mediator()
-    return mediator.execute_command(
+    DIContainer.ensure_initialized()
+    ensure_handlers_registered()
+    result: PublishResult = Mediator.send(
         PublishReleaseCommand(
             repository=repository,
             token=token,
@@ -86,3 +93,4 @@ def publish_release(
             working_dir=working_dir,
         )
     )
+    return result

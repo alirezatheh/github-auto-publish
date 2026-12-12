@@ -8,7 +8,7 @@ from github_auto_publish.application.interfaces import (
     IGitHubReleaseGateway,
     IOutputWriter,
 )
-from github_auto_publish.application.mediator import Command, CommandHandler
+from github_auto_publish.application.mediator import CommandHandler, Mediator
 from github_auto_publish.domain import (
     AssetError,
     ChangelogDomainService,
@@ -19,7 +19,7 @@ from github_auto_publish.domain import (
 
 
 @dataclass(frozen=True)
-class PublishReleaseCommand(Command[PublishResult]):
+class PublishReleaseCommand:
     """Command to publish a GitHub Release with notes and globbed assets."""
 
     repository: str
@@ -35,6 +35,7 @@ class PublishReleaseCommand(Command[PublishResult]):
     working_dir: Path | None = None
 
 
+@Mediator.register
 class PublishReleaseCommandHandler(
     CommandHandler[PublishReleaseCommand, PublishResult]
 ):

@@ -92,9 +92,8 @@ def test_every_application_interface_has_infrastructure_adapter() -> None:
     assert interface_names.issubset(implemented_bases)
 
 
-def test_every_handler_is_registered_in_di() -> None:
-    """Verify every handler is registered in di."""
-    di_source = (SRC_ROOT / "di.py").read_text(encoding="utf-8")
+def test_every_handler_is_registered_with_mediator() -> None:
+    """Verify every handler is decorated with @Mediator.register."""
     handler_names: set[str] = set()
     for sub in ("commands", "queries"):
         for path in _iter_python_files(SRC_ROOT / "application" / sub):
@@ -102,7 +101,9 @@ def test_every_handler_is_registered_in_di() -> None:
             for node in ast.walk(tree):
                 if isinstance(node, ast.ClassDef) and node.name.endswith("Handler"):
                     handler_names.add(node.name)
+                    decorators = [ast.unparse(d) for d in node.decorator_list]
+                    assert (
+                        "Mediator.register" in decorators
+                    ), f"Handler {node.name} missing @Mediator.register"
 
     assert handler_names
-    for name in handler_names:
-        assert name in di_source, f"Handler {name} missing from di.py"

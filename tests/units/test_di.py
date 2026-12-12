@@ -5,12 +5,15 @@ import inject
 
 from github_auto_publish.application.interfaces import IGitHubReleaseGateway
 from github_auto_publish.di import DIContainer, override_dependencies
+from github_auto_publish.domain import ChangelogDomainService
 
 
 def test_di_container_initializes_lazily_and_supports_overrides() -> None:
     """Verify di container initializes lazily and supports overrides."""
-    mediator = DIContainer.get_mediator()
-    assert mediator is DIContainer.get_mediator()
+    DIContainer.ensure_initialized()
+    assert DIContainer._initialized is True
+    assert isinstance(inject.instance(ChangelogDomainService), ChangelogDomainService)
+    DIContainer.ensure_initialized()
 
     fake_gateway = MagicMock(spec=IGitHubReleaseGateway)
     with override_dependencies({IGitHubReleaseGateway: fake_gateway}):

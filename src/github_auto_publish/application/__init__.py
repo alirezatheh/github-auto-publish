@@ -3,11 +3,14 @@ from github_auto_publish.application.commands import (
     PublishReleaseCommandHandler,
 )
 from github_auto_publish.application.mediator import (
-    Command,
     CommandHandler,
+    HandlerNotFoundError,
+    InvalidHandlerError,
+    InvalidRequestError,
     Mediator,
-    Query,
     QueryHandler,
+    ensure_handlers_registered,
+    register_handlers,
 )
 from github_auto_publish.application.queries import (
     PlanReleaseQuery,
@@ -15,13 +18,16 @@ from github_auto_publish.application.queries import (
 )
 
 __all__ = [
-    "Command",
     "CommandHandler",
+    "HandlerNotFoundError",
+    "InvalidHandlerError",
+    "InvalidRequestError",
     "Mediator",
     "PlanReleaseQuery",
     "PlanReleaseQueryHandler",
     "PublishReleaseCommand",
     "PublishReleaseCommandHandler",
-    "Query",
     "QueryHandler",
+    "ensure_handlers_registered",
+    "register_handlers",
 ]

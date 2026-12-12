@@ -1,56 +1,109 @@
 name: GitHub Auto Publish
-description: >
-  Automate publish a GitHub release if find an unpublished version in
-  `CHANGELOG.md` (`Keep a Changelog` format).
+description: >-
+  Automatically publish a GitHub Release with extracted notes and globbed assets
+  when CHANGELOG.md contains a newer semantic version.
 author: Alireza Hosseini
 branding:
   icon: upload-cloud
-  color: green
+  color: orange
 
 inputs:
   github-token:
-    description: GitHub token.
+    description: GitHub token with contents:write permission to create releases.
     required: true
-
   files:
-    description: Files to be uploaded as release assets.
+    description: >-
+      Optional whitespace- or newline-separated file paths or glob patterns to
+      upload as release assets.
     required: false
-    default: ''
+    default: ""
+  changelog-path:
+    description: Path to the Keep a Changelog file.
+    required: false
+    default: CHANGELOG.md
+  tag-prefix:
+    description: Prefix prepended to the semantic version to form the Git tag.
+    required: false
+    default: v
+  draft:
+    description: Whether to create the release as a draft ('true' or 'false').
+    required: false
+    default: "false"
+  prerelease:
+    description: Whether to mark the release as a prerelease ('true' or 'false').
+    required: false
+    default: "false"
+  dry-run:
+    description: >-
+      Compute version and release notes without creating a release on GitHub.
+    required: false
+    default: "false"
+  fail-if-up-to-date:
+    description: >-
+      Exit non-zero when the latest changelog version is already published.
+    required: false
+    default: "false"
+
+outputs:
+  version:
+    description: Resolved release tag name (for example, v2.0.0) when publishable.
+    value: ${{ steps.publish.outputs.version }}
+  should-publish:
+    description: "'true' when local version exceeds the latest GitHub Release."
+    value: ${{ steps.publish.outputs.should-publish }}
+  release-url:
+    description: HTML URL of the created GitHub Release (empty on dry-run or skip).
+    value: ${{ steps.publish.outputs.release-url }}
 
 runs:
   using: composite
   steps:
-    - name: Install dependencies
-      run: >
-        python3 -m pip install
-        -r ${{ github.action_path }}/requirements/main.txt
-      shell: bash
-
-    - name: Get publish info
-      id: publish-info
-      run: >
-        python3 ${{ github.action_path }}/scripts/publish_info.py
-        ${{ inputs.github-token }}
-        ${{ github.repository }}
-      shell: bash
-
-    - name: Show new version
-      run: echo version=${{ steps.publish-info.outputs.version }}
-      shell: bash
-
-    - name: Create release notes
-      run: >
-        python3 ${{ github.action_path }}/scripts/create_release_notes.py
-        ${{ steps.publish-info.outputs.version }}
-      shell: bash
-
-    - name: Publish GitHub release
-      run: >
-        gh release create
-        ${{ steps.publish-info.outputs.version }}
-        ${{ inputs.files }}
-        --title "${{ steps.publish-info.outputs.version }}"
-        --notes-file RELEASE_NOTES.md
+    - name: Create isolated virtual environment
       shell: bash
       env:
+        ACTION_PATH: ${{ github.action_path }}
+        VENV_DIR: ${{ runner.temp }}/github-auto-publish-venv
+      run: |
+        set -euo pipefail
+        python3 -m venv "$VENV_DIR"
+        "$VENV_DIR/bin/python" -m pip install --disable-pip-version-check --quiet "$ACTION_PATH"
+
+    - name: Publish GitHub Release
+      id: publish
+      shell: bash
+      env:
+        VENV_DIR: ${{ runner.temp }}/github-auto-publish-venv
         GITHUB_TOKEN: ${{ inputs.github-token }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_CHANGELOG_PATH: ${{ inputs.changelog-path }}
+        INPUT_TAG_PREFIX: ${{ inputs.tag-prefix }}
+        INPUT_DRAFT: ${{ inputs.draft }}
+        INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        INPUT_DRY_RUN: ${{ inputs.dry-run }}
+        INPUT_FAIL_IF_UP_TO_DATE: ${{ inputs.fail-if-up-to-date }}
+      run: |
+        set -euo pipefail
+        ARGS=(
+          publish
+          --repository "$GITHUB_REPOSITORY"
+          --changelog "$INPUT_CHANGELOG_PATH"
+          --tag-prefix "$INPUT_TAG_PREFIX"
+          --github-output
+        )
+        if [ -n "$INPUT_FILES" ]; then
+          ARGS+=(--files "$INPUT_FILES")
+        fi
+        if [ "$INPUT_DRAFT" = "true" ]; then
+          ARGS+=(--draft)
+        fi
+        if [ "$INPUT_PRERELEASE" = "true" ]; then
+          ARGS+=(--prerelease)
+        fi
+        if [ "$INPUT_DRY_RUN" = "true" ]; then
+          ARGS+=(--dry-run)
+        fi
+        if [ "$INPUT_FAIL_IF_UP_TO_DATE" = "true" ]; then
+          ARGS+=(--fail-if-up-to-date)
+        fi
+        "$VENV_DIR/bin/github-auto-publish" "${ARGS[@]}"

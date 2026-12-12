@@ -1,4 +1,0 @@
-PyGithub
-packaging
-typer
-keepachangelog

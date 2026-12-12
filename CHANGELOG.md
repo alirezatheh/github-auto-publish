@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-12
+
 ### Changed
 - Rebuilt package with Clean Architecture, CQRS mediator, `inject` DI container, and Typer CLI (`github-auto-publish`) targeting Python 3.11-3.14.
 - Replaced private `keepachangelog` internals and shell `gh release create` invocation with a pure Keep a Changelog parser and direct `httpx` GitHub Releases API + asset upload gateway.
@@ -26,5 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial GitHub Action release publishing GitHub Releases from Keep a Changelog entries.
 
-[unreleased]: https://github.com/alirezatheh/github-auto-publish/compare/v1.0.0...HEAD
+[unreleased]: https://github.com/alirezatheh/github-auto-publish/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/alirezatheh/github-auto-publish/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/alirezatheh/github-auto-publish/releases/tag/v1.0.0
